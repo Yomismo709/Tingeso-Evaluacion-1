@@ -1,6 +1,8 @@
 # Etapa 1: Compilación
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /app
+
+RUN apk add --no-cache curl
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
@@ -15,3 +17,5 @@ WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+
