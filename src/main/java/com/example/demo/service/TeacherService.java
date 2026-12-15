@@ -24,6 +24,10 @@ public class TeacherService {
     private final TeacherRepository teacherRepository;
     private final SectionRepository sectionRepository;
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Lista todos los docentes registrados, con filtro opcional por estado (ACTIVE / INACTIVE).
+     */
     @Transactional(readOnly = true)
     public List<TeacherResponse> getAllTeachers(TeacherStatus status) {
         List<Teacher> teachers = (status != null) 
@@ -35,6 +39,10 @@ public class TeacherService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Obtiene un docente por su ID interno; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public TeacherResponse getTeacherById(Long id) {
         Teacher teacher = teacherRepository.findById(id)
@@ -42,6 +50,10 @@ public class TeacherService {
         return mapToResponse(teacher);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Normaliza el RUN y busca al docente correspondiente; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public TeacherResponse getTeacherByRun(String run) {
         String normalizedRun = normalizeRun(run);
@@ -50,6 +62,10 @@ public class TeacherService {
         return mapToResponse(teacher);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Normaliza el correo electrónico y busca al docente; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public TeacherResponse getTeacherByEmail(String email) {
         String normalizedEmail = normalizeEmail(email);
@@ -58,6 +74,11 @@ public class TeacherService {
         return mapToResponse(teacher);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Registra un nuevo docente verificando unicidad de RUN y correo electrónico,
+     * asignándole inicialmente el estado ACTIVE.
+     */
     @Transactional
     public TeacherResponse createTeacher(TeacherCreateRequest request) {
         String normalizedRun = normalizeRun(request.getRun());
@@ -83,6 +104,11 @@ public class TeacherService {
         return mapToResponse(saved);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Actualiza los datos de un docente verificando que el correo no esté duplicado en otro registro
+     * y que no pase a estado INACTIVE si tiene secciones asignadas en un período académico OPEN.
+     */
     @Transactional
     public TeacherResponse updateTeacher(Long id, TeacherUpdateRequest request) {
         Teacher teacher = teacherRepository.findById(id)
@@ -108,6 +134,11 @@ public class TeacherService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Cambia el estado de un docente (ACTIVE/INACTIVE), verificando que no sea inactivado
+     * mientras tenga secciones asignadas en un período académico OPEN.
+     */
     @Transactional
     public TeacherResponse updateTeacherStatus(Long id, TeacherStatus newStatus) {
         Teacher teacher = teacherRepository.findById(id)
@@ -122,6 +153,10 @@ public class TeacherService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 4: Gestión de docentes.
+     * Elimina físicamente un docente verificando que no tenga secciones asociadas en el sistema.
+     */
     @Transactional
     public void deleteTeacher(Long id) {
         Teacher teacher = teacherRepository.findById(id)

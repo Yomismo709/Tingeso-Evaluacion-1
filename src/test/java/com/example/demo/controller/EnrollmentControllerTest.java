@@ -146,6 +146,11 @@ class EnrollmentControllerTest {
 
     // --- ESCENARIOS DE ÉXITO ---
 
+    /**
+     * Caso de Éxito 1 (Inscripción válida con carga mínima):
+     * Verifica que un estudiante REGULAR matriculado (autenticado con su RUN en el JWT) puede inscribir
+     * 3 asignaturas del primer semestre sin topes horarios ni prerrequisitos pendientes, retornando HTTP 201 Created.
+     */
     @Test
     void enroll_SuccessfulValidSchedule() throws Exception {
         EnrollmentCreateRequest request = EnrollmentCreateRequest.builder()
@@ -163,6 +168,11 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.length()").value(3));
     }
 
+    /**
+     * Caso de Éxito 2 (Inscripción válida con carga múltiple dentro del rango permitido):
+     * Verifica que el estudiante puede inscribir 4 asignaturas simultáneamente (dentro del límite 3–6)
+     * con horarios compatibles y cupos disponibles, retornando HTTP 201 Created y 4 inscripciones creadas.
+     */
     @Test
     void enroll_SuccessfulMaxAllowedSubjects() throws Exception {
         EnrollmentCreateRequest request = EnrollmentCreateRequest.builder()
@@ -179,6 +189,11 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.length()").value(4));
     }
 
+    /**
+     * Caso de Éxito 3 (Anulación de inscripción):
+     * Verifica que un estudiante dueño de una inscripción ACTIVE puede anularla mediante DELETE mientras
+     * el período está OPEN, cambiando su estado a CANCELLED y registrando la fecha de cancelación (cancelledAt).
+     */
     @Test
     void cancel_SuccessfulStatusChange() throws Exception {
         // Preparar una inscripción activa
@@ -198,6 +213,11 @@ class EnrollmentControllerTest {
 
     // --- ESCENARIOS DE RECHAZO ---
 
+    /**
+     * Caso de Rechazo 1 (Tope de horario entre secciones):
+     * Verifica que intentar inscribir dos secciones que coinciden en el mismo bloque horario (section1 y
+     * sectionConflict ambas en L1) es rechazado con HTTP 400 Bad Request.
+     */
     @Test
     void enroll_RejectsScheduleConflict() throws Exception {
         EnrollmentCreateRequest request = EnrollmentCreateRequest.builder()
@@ -216,6 +236,11 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.message").exists());
     }
 
+    /**
+     * Caso de Rechazo 2 (Prerrequisitos no aprobados):
+     * Verifica que intentar inscribir una asignatura de segundo semestre (sectionPrereq) sin haber aprobado
+     * previamente su prerrequisito (PRE1) es rechazado con HTTP 400 Bad Request.
+     */
     @Test
     void enroll_RejectsMissingPrerequisites() throws Exception {
         EnrollmentCreateRequest request = EnrollmentCreateRequest.builder()
@@ -231,6 +256,11 @@ class EnrollmentControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    /**
+     * Caso de Rechazo 3 (Sección sin cupos disponibles):
+     * Verifica que intentar inscribir una sección cuya capacidad máxima ya fue alcanzada (capacity = 0 en
+     * sectionFull) es rechazado con HTTP 400 Bad Request.
+     */
     @Test
     void enroll_RejectsFullSectionCapacity() throws Exception {
         EnrollmentCreateRequest request = EnrollmentCreateRequest.builder()

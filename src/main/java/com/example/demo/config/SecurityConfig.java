@@ -33,13 +33,17 @@ public class SecurityConfig {
     private String allowedOrigins;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter)
+            throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
+                        .requestMatchers(
+                                "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**",
+                                "/api/swagger-ui.html", "/api/swagger-ui/**", "/api/api-docs/**", "/api/v3/api-docs/**")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/academic-periods/*/close").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/academic-periods/*/matriculations").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/academic-periods/*/sections/*/enrollments")
@@ -55,7 +59,8 @@ public class SecurityConfig {
                         .hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/academic-periods/*/students/*/enrollments/*")
                         .hasAnyRole("STUDENT", "ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/academic-periods/*/sections", "/api/academic-periods/*/sections/*")
+                        .requestMatchers(HttpMethod.GET, "/api/academic-periods/*/sections",
+                                "/api/academic-periods/*/sections/*")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/academic-periods/**")
                         .hasAnyRole("ADMIN", "TEACHER", "STUDENT")
@@ -67,7 +72,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/students/email/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/students/run/**", "/api/students/*")
                         .hasAnyRole("ADMIN", "STUDENT")
-                        .requestMatchers("/api/students/**", "/api/teachers/**", "/api/careers/**", "/api/study-plans/**")
+                        .requestMatchers("/api/students/**", "/api/teachers/**", "/api/careers/**",
+                                "/api/study-plans/**")
                         .hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

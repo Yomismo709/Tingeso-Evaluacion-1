@@ -40,16 +40,29 @@ public class AcademicPeriodService {
     private final StudentRepository studentRepository;
     private final SubjectRepository subjectRepository;
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Lista todos los períodos académicos registrados en el sistema.
+     */
     @Transactional(readOnly = true)
     public List<AcademicPeriodResponse> getAllPeriods() {
         return academicPeriodRepository.findAll().stream().map(this::mapToResponse).toList();
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Obtiene el detalle de un período académico por su ID.
+     */
     @Transactional(readOnly = true)
     public AcademicPeriodResponse getPeriod(Long id) {
         return mapToResponse(findPeriod(id));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Crea un nuevo período académico (año y semestre) verificando que no exista duplicado,
+     * e inicializándolo en estado OPEN (ABIERTO).
+     */
     @Transactional
     public AcademicPeriodResponse createPeriod(AcademicPeriodCreateRequest request) {
         if (academicPeriodRepository.existsByYearAndSemester(request.getYear(), request.getSemester())) {
@@ -64,12 +77,21 @@ public class AcademicPeriodService {
         return mapToResponse(academicPeriodRepository.save(period));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Busca la entidad AcademicPeriod por ID; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public AcademicPeriod findPeriod(Long id) {
         return academicPeriodRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Academic period not found with ID: " + id));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Elimina físicamente un período académico verificando que no tenga secciones, inscripciones
+     * ni matrículas asociadas.
+     */
     @Transactional
     public void deletePeriod(Long id) {
         AcademicPeriod period = findPeriod(id);
@@ -81,6 +103,16 @@ public class AcademicPeriodService {
         academicPeriodRepository.delete(period);
     }
 
+    /**
+     * Épica 7: Registro de calificaciones finales y cierre de semestre.
+     * Ejecuta el cierre del período académico verificando:
+     * - Que el período se encuentre en estado OPEN.
+     * - Que todas las inscripciones activas del período tengan calificación final registrada (informando
+     *   las secciones incompletas en caso contrario).
+     * Además, consolida resultados (aprobado >= 4.0 / reprobado < 4.0), cambia a EXPELLED (ELIMINADO) a quien
+     * reprueba una misma asignatura por segunda vez, cambia a GRADUATED (EGRESADO) a quien aprobó todas
+     * las asignaturas de su plan de estudios, y pasa el período a estado CLOSED.
+     */
     @Transactional
     public AcademicPeriodClosureResponse closePeriod(Long id) {
         AcademicPeriod period = findPeriod(id);

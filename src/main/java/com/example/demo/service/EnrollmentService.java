@@ -27,6 +27,11 @@ public class EnrollmentService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
 
+    /**
+     * Épica 6: Inscripción académica (requisito previo de matrícula).
+     * Registra o actualiza si un estudiante se encuentra matriculado en un período académico,
+     * condición verificada antes de permitir la inscripción de asignaturas.
+     */
     @Transactional
     public void setMatriculation(Long periodId, MatriculationRequest request) {
         AcademicPeriod period = findPeriod(periodId);
@@ -42,6 +47,11 @@ public class EnrollmentService {
         matriculationRepository.save(matriculation);
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Lista la oferta académica disponible para el plan de estudios del estudiante en un período,
+     * calculando los inscritos actuales y cupos disponibles por sección.
+     */
     @Transactional(readOnly = true)
     public List<SectionOfferingResponse> getOffer(Long studentId, Long periodId) {
         Student student = findStudent(studentId);
@@ -59,6 +69,16 @@ public class EnrollmentService {
                 .toList();
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Inscribe a un estudiante en un conjunto de secciones verificando:
+     * - Período en estado OPEN, estudiante en estado REGULAR y matriculado en el período.
+     * - Secciones distintas del período actual pertenecientes al plan de estudios del estudiante.
+     * - Cantidad de asignaturas activas entre 3 (o menos si faltan < 3 para egresar) y 6, y avance curricular
+     *   (no inscribir semestres superiores habiendo asignaturas disponibles de semestres inferiores).
+     * - Sin topes de horario entre las secciones seleccionadas y las ya inscritas.
+     * - Elegibilidad por asignatura (no aprobada antes, no reprobada 2 veces, prerrequisitos aprobados) y cupo disponible.
+     */
     @Transactional
     public List<EnrollmentResponse> enroll(Long periodId, EnrollmentCreateRequest request) {
         AcademicPeriod period = findOpenPeriod(periodId);
@@ -129,6 +149,11 @@ public class EnrollmentService {
         return enrollments.stream().map(this::mapEnrollment).toList();
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Anula una inscripción activa mientras el período académico esté OPEN, liberando su cupo
+     * al pasar el estado a CANCELLED.
+     */
     @Transactional
     public EnrollmentResponse cancel(Long periodId, Long studentId, Long enrollmentId) {
         Enrollment enrollment = enrollmentRepository.findByIdAndStudentId(enrollmentId, studentId)
@@ -146,6 +171,10 @@ public class EnrollmentService {
         return mapEnrollment(enrollmentRepository.save(enrollment));
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Consulta las inscripciones de un estudiante en un período académico específico.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getEnrollments(Long studentId, Long periodId) {
         findStudent(studentId);
@@ -155,6 +184,10 @@ public class EnrollmentService {
                 .toList();
     }
 
+    /**
+     * Épica 1 / Épica 7: Historial académico del estudiante.
+     * Lista las inscripciones activas del estudiante que ya poseen calificación final registrada.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getAcademicHistory(Long studentId) {
         findStudent(studentId);
@@ -164,6 +197,11 @@ public class EnrollmentService {
                 .toList();
     }
 
+    /**
+     * Épica 7: Registro de calificaciones finales y cierre de semestre.
+     * Lista los estudiantes inscritos activamente en una sección, verificando que el docente
+     * solicitante sea el responsable asignado a dicha sección.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getSectionEnrollments(Long periodId, Long sectionId, Long teacherId) {
         verifyTeacherOwnsSection(periodId, sectionId, teacherId);
@@ -173,6 +211,13 @@ public class EnrollmentService {
                 .toList();
     }
 
+    /**
+     * Épica 7: Registro de calificaciones finales y cierre de semestre.
+     * Registra o modifica la calificación final de un estudiante verificando:
+     * - Período académico en estado OPEN.
+     * - Que el docente sea el responsable de la sección y que la inscripción esté ACTIVE.
+     * - Que la nota se encuentre en el rango 1.0 a 7.0 con a lo más un decimal.
+     */
     @Transactional
     public EnrollmentResponse recordFinalGrade(Long periodId, Long sectionId, Long enrollmentId, FinalGradeRequest request) {
         findOpenPeriod(periodId);
@@ -191,6 +236,12 @@ public class EnrollmentService {
         return mapEnrollment(enrollmentRepository.save(enrollment));
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Verifica la regla de carga académica (entre 3 y 6 asignaturas, o mínimo 1 si quedan menos de 3
+     * para completar el plan) y valida que no se inscriban asignaturas de semestres superiores
+     * mientras existan asignaturas disponibles de semestres inferiores sin cursar.
+     */
     private void validateSelectionSize(Student student, List<Section> sections, Long periodId) {
         Set<Long> passedIds = new HashSet<>(enrollmentRepository.findPassedSubjectIds(
                 student.getId(), EnrollmentStatus.ACTIVE, PASSING_GRADE));
@@ -222,6 +273,11 @@ public class EnrollmentService {
         }
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Verifica que la asignatura no haya sido aprobada previamente, no haya sido reprobada 2 veces,
+     * tenga todos sus prerrequisitos aprobados, pertenezca al plan del estudiante y sea ofertada en el período.
+     */
     private void validateSubjectEligibility(Student student, Subject subject, Long periodId) {
         if (enrollmentRepository.countByStudentIdAndSubjectIdAndFinalGradeGreaterThanEqualAndStatus(
                 student.getId(), subject.getId(), PASSING_GRADE, EnrollmentStatus.ACTIVE) > 0) {
@@ -247,6 +303,11 @@ public class EnrollmentService {
         }
     }
 
+    /**
+     * Épica 6: Inscripción académica.
+     * Verifica que no existan conflictos (topes) de día y módulo entre las secciones seleccionadas
+     * ni con las inscripciones activas que el estudiante ya tenga en el período.
+     */
     private void validateNoScheduleConflicts(List<Section> selected, List<Enrollment> existingEnrollments) {
         List<ScheduleBlock> occupied = existingEnrollments.stream()
                 .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ACTIVE)
@@ -285,6 +346,10 @@ public class EnrollmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Section not found with ID: " + sectionId));
     }
 
+    /**
+     * Épica 7: Registro de calificaciones finales y cierre de semestre.
+     * Verifica que la sección pertenezca al período y que el docente indicado sea el responsable asignado.
+     */
     private Section verifyTeacherOwnsSection(Long periodId, Long sectionId, Long teacherId) {
         Section section = sectionRepository.findById(sectionId)
                 .filter(value -> value.getAcademicPeriod().getId().equals(periodId))

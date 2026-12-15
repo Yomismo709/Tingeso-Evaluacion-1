@@ -122,6 +122,12 @@ class AcademicPeriodControllerTest {
 
         // --- ESCENARIOS DE ÉXITO ---
 
+        /**
+         * Caso de Éxito 1 (Cierre de período):
+         * Verifica que un ADMIN puede cerrar un período académico OPEN cuando todas las inscripciones activas
+         * tienen su calificación final registrada (nota 5.0 aprobatoria), cambiando el período a CLOSED
+         * y reportando 1 inscripción calificada y 1 aprobada.
+         */
         @Test
         void closePeriod_SuccessfulWithAllGrades() throws Exception {
                 enrollmentRepository.save(Enrollment.builder()
@@ -139,6 +145,12 @@ class AcademicPeriodControllerTest {
                                 .andExpect(jsonPath("$.failedEnrollments").value(0));
         }
 
+        /**
+         * Caso de Éxito 2 (Cierre de período - Expulsión por segunda reprobación):
+         * Verifica que al cerrar el período con una segunda reprobación de la misma asignatura (nota 3.9,
+         * teniendo ya un 3.5 en el período anterior), el sistema cambia automáticamente el estado del
+         * estudiante a EXPELLED (ELIMINADO) y lo contabiliza en expelledStudents = 1.
+         */
         @Test
         void closePeriod_SuccessfulExpelsStudent() throws Exception {
                 enrollmentRepository.save(Enrollment.builder()
@@ -156,6 +168,12 @@ class AcademicPeriodControllerTest {
                                 .andExpect(jsonPath("$.expelledStudents").value(1));
         }
 
+        /**
+         * Caso de Éxito 3 (Cierre de período - Egreso):
+         * Verifica que cuando un estudiante aprueba todas las asignaturas de su plan de estudios (SUB1 con 4.0
+         * y SUB2 con 6.0), el cierre de período cambia automáticamente su estado a GRADUATED (EGRESADO)
+         * y lo contabiliza en graduatedStudents = 1.
+         */
         @Test
         void closePeriod_SuccessfulGraduatesStudent() throws Exception {
                 enrollmentRepository.save(Enrollment.builder()
@@ -178,6 +196,11 @@ class AcademicPeriodControllerTest {
 
         // --- ESCENARIOS DE RECHAZO ---
 
+        /**
+         * Caso de Rechazo 1 (Cierre de período - Notas pendientes):
+         * Verifica que el cierre del período es rechazado con HTTP 400 Bad Request cuando existe al menos
+         * una inscripción activa sin calificación final (finalGrade = null), informando el detalle del error.
+         */
         @Test
         void closePeriod_RejectsMissingGrades() throws Exception {
                 enrollmentRepository.save(Enrollment.builder()
@@ -192,6 +215,11 @@ class AcademicPeriodControllerTest {
                                 .andExpect(jsonPath("$.message").exists());
         }
 
+        /**
+         * Caso de Rechazo 2 (Cierre de período - Período ya cerrado):
+         * Verifica que intentar cerrar un período que ya se encuentra en estado CLOSED es rechazado
+         * con HTTP 400 Bad Request, impidiendo re-ejecutar el cierre.
+         */
         @Test
         void closePeriod_RejectsAlreadyClosedPeriod() throws Exception {
                 currentPeriod.setStatus(AcademicPeriodStatus.CLOSED);
@@ -204,6 +232,11 @@ class AcademicPeriodControllerTest {
                                 .andExpect(jsonPath("$.message").exists());
         }
 
+        /**
+         * Caso de Rechazo 3 (Eliminación de período con secciones asociadas):
+         * Verifica que intentar eliminar físicamente un período académico que ya tiene secciones creadas
+         * es rechazado con HTTP 400 Bad Request para proteger la integridad de los datos.
+         */
         @Test
         void deletePeriod_RejectsPeriodWithSections() throws Exception {
                 // currentPeriod ya tiene sec1 y sec2 configuradas en el setUp()

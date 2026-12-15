@@ -27,6 +27,10 @@ public class StudyPlanService {
     private final CareerRepository careerRepository;
     private final StudentRepository studentRepository;
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Lista todos los planes de estudio asociados a una carrera, verificando que la carrera exista.
+     */
     @Transactional(readOnly = true)
     public List<StudyPlanResponse> getStudyPlansByCareer(Long careerId) {
         if (!careerRepository.existsById(careerId)) {
@@ -37,6 +41,10 @@ public class StudyPlanService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Obtiene un plan de estudios por su ID; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public StudyPlanResponse getStudyPlanById(Long id) {
         StudyPlan plan = studyPlanRepository.findById(id)
@@ -44,6 +52,13 @@ public class StudyPlanService {
         return mapToResponse(plan);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Crea un nuevo plan de estudios para una carrera verificando:
+     * - Que la carrera exista.
+     * - Que el código del plan sea único dentro de esa carrera.
+     * - Si se marca como vigente (setAsCurrent), pasa automáticamente el plan vigente anterior a NOT_CURRENT.
+     */
     @Transactional
     public StudyPlanResponse createStudyPlan(Long careerId, StudyPlanCreateRequest request) {
         Career career = careerRepository.findById(careerId)
@@ -71,6 +86,11 @@ public class StudyPlanService {
         return mapToResponse(saved);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Establece un plan de estudios como vigente (CURRENT) para su carrera, verificando que pertenezca
+     * a la carrera indicada y marcando automáticamente el plan vigente previo como NOT_CURRENT.
+     */
     @Transactional
     public StudyPlanResponse setStudyPlanAsCurrent(Long careerId, Long planId) {
         if (!careerRepository.existsById(careerId)) {
@@ -91,6 +111,10 @@ public class StudyPlanService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Elimina físicamente un plan de estudios verificando que no tenga estudiantes asociados.
+     */
     @Transactional
     public void deleteStudyPlan(Long id) {
         StudyPlan plan = studyPlanRepository.findById(id)
@@ -107,6 +131,11 @@ public class StudyPlanService {
         studyPlanRepository.delete(plan);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Busca si existe un plan CURRENT para la carrera y lo cambia a NOT_CURRENT para mantener
+     * la regla de un único plan vigente a la vez.
+     */
     private void deactivateCurrentPlanForCareer(Long careerId) {
         Optional<StudyPlan> currentPlanOpt = studyPlanRepository.findByCareerIdAndStatus(careerId, PlanStatus.CURRENT);
         if (currentPlanOpt.isPresent()) {
@@ -116,6 +145,10 @@ public class StudyPlanService {
         }
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Convierte una entidad StudyPlan a StudyPlanResponse.
+     */
     public StudyPlanResponse mapToResponse(StudyPlan plan) {
         return StudyPlanResponse.builder()
                 .id(plan.getId())

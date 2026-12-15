@@ -33,12 +33,20 @@ public class SectionService {
     private final TeacherRepository teacherRepository;
     private final EnrollmentRepository enrollmentRepository;
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Lista todas las secciones ofertadas en un período académico, verificando que el período exista.
+     */
     @Transactional(readOnly = true)
     public List<SectionResponse> getSections(Long periodId) {
         verifyPeriodExists(periodId);
         return sectionRepository.findByAcademicPeriodId(periodId).stream().map(this::mapToResponse).toList();
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones (y consulta para Épica 4/7).
+     * Lista todas las secciones asignadas a un docente específico, verificando que el docente exista.
+     */
     @Transactional(readOnly = true)
     public List<SectionResponse> getSectionsByTeacher(Long teacherId) {
         teacherRepository.findById(teacherId)
@@ -46,11 +54,22 @@ public class SectionService {
         return sectionRepository.findByTeacherId(teacherId).stream().map(this::mapToResponse).toList();
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Obtiene el detalle de una sección específica dentro de un período académico.
+     */
     @Transactional(readOnly = true)
     public SectionResponse getSection(Long periodId, Long sectionId) {
         return mapToResponse(findSection(periodId, sectionId));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Crea una única sección para una asignatura en un período académico OPEN verificando:
+     * - Que no exista ya una sección para esa asignatura en el período.
+     * - Que el docente asignado esté en estado ACTIVE.
+     * - Que la cantidad de bloques horarios coincida con las horas TEL/2, sin duplicados ni topes con el docente.
+     */
     @Transactional
     public SectionResponse createSection(Long periodId, SectionCreateRequest request) {
         AcademicPeriod period = verifyPeriodIsOpen(periodId);
@@ -75,6 +94,11 @@ public class SectionService {
         return mapToResponse(sectionRepository.save(section));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Actualiza una sección en un período OPEN verificando docente ACTIVE, unicidad de asignatura en el período,
+     * que la nueva capacidad no sea menor a los inscritos actuales, y validez/no conflicto de bloques horarios.
+     */
     @Transactional
     public SectionResponse updateSection(Long periodId, Long sectionId, SectionCreateRequest request) {
         Section section = findSection(periodId, sectionId);
@@ -101,6 +125,10 @@ public class SectionService {
         return mapToResponse(sectionRepository.save(section));
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Elimina físicamente una sección en un período OPEN verificando que no tenga inscripciones asociadas.
+     */
     @Transactional
     public void deleteSection(Long periodId, Long sectionId) {
         Section section = findSection(periodId, sectionId);
@@ -111,6 +139,10 @@ public class SectionService {
         sectionRepository.delete(section);
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Busca una sección verificando que exista el período y que la sección pertenezca a dicho período.
+     */
     @Transactional(readOnly = true)
     public Section findSection(Long periodId, Long sectionId) {
         verifyPeriodExists(periodId);
@@ -138,6 +170,12 @@ public class SectionService {
         }
     }
 
+    /**
+     * Épica 5: Gestión de oferta académica y secciones.
+     * Valida que los bloques horarios no estén vacíos, correspondan a la mitad de las horas TEL semanales
+     * (2 horas pedagógicas por bloque), usen días válidos (L, M, W, J, V) y módulos (1-6) sin duplicados,
+     * y verifica que el docente no tenga conflictos de horario en otras secciones del período.
+     */
     private Set<ScheduleBlock> resolveAndValidateSchedule(
             Subject subject,
             Long teacherId,

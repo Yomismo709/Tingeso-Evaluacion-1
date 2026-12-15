@@ -91,6 +91,11 @@ class SectionControllerTest {
 
     // --- ESCENARIOS DE ÉXITO ---
 
+    /**
+     * Caso de Éxito 1 (Creación de sección válida):
+     * Verifica que un ADMIN puede crear una sección en un período OPEN con capacidad válida (40 <= 60)
+     * y con la cantidad exacta de bloques horarios (3 bloques = 6 horas TEL / 2), retornando HTTP 201 Created.
+     */
     @Test
     void createSection_SuccessfulValidScheduleAndCapacity() throws Exception {
         SectionCreateRequest request = SectionCreateRequest.builder()
@@ -113,6 +118,11 @@ class SectionControllerTest {
                 .andExpect(jsonPath("$.scheduleBlocks.length()").value(3));
     }
 
+    /**
+     * Caso de Éxito 2 (Actualización de capacidad de sección):
+     * Verifica que un ADMIN puede actualizar una sección existente en un período OPEN (aumentando su
+     * capacidad de 30 a 50 estudiantes) manteniendo horarios válidos, retornando HTTP 200 OK.
+     */
     @Test
     void updateSection_SuccessfulCapacityUpdate() throws Exception {
         SectionCreateRequest request = SectionCreateRequest.builder()
@@ -134,6 +144,11 @@ class SectionControllerTest {
                 .andExpect(jsonPath("$.capacity").value(50));
     }
 
+    /**
+     * Caso de Éxito 3 (Asignación de docente disponible sin conflicto horario):
+     * Verifica que un mismo docente ACTIVE que ya tiene una sección en (L1, M2, W3) puede ser asignado
+     * a otra sección del mismo período en bloques horarios libres (J3, J4, V5), retornando HTTP 201 Created.
+     */
     @Test
     void createSection_SuccessfulAvailableTeacherNoConflict() throws Exception {
         // El 'teacher' ya tiene asignada 'existingSection' en los bloques (L1, M2, W3).
@@ -162,6 +177,11 @@ class SectionControllerTest {
 
     // --- ESCENARIOS DE RECHAZO ---
 
+    /**
+     * Caso de Rechazo 1 (Tope de horario del docente):
+     * Verifica que intentar crear una sección asignando a un docente un bloque horario ya ocupado por otra
+     * sección suya en el mismo período (L1) es rechazado con HTTP 400 Bad Request.
+     */
     @Test
     void createSection_RejectsTeacherScheduleConflict() throws Exception {
         SectionCreateRequest request = SectionCreateRequest.builder()
@@ -182,6 +202,11 @@ class SectionControllerTest {
                 .andExpect(jsonPath("$.message").exists());
     }
 
+    /**
+     * Caso de Rechazo 2 (Creación de sección en período cerrado):
+     * Verifica que intentar crear una sección en un período académico en estado CLOSED es rechazado
+     * con HTTP 400 Bad Request.
+     */
     @Test
     void createSection_RejectsClosedPeriod() throws Exception {
         SectionCreateRequest request = SectionCreateRequest.builder()
@@ -202,6 +227,11 @@ class SectionControllerTest {
                 .andExpect(jsonPath("$.message").exists());
     }
 
+    /**
+     * Caso de Rechazo 3 (Cantidad de bloques horarios incompatible con horas TEL):
+     * Verifica que intentar crear una sección con 1 solo bloque horario para una asignatura de 6 horas TEL
+     * (que exige 3 bloques de 2 horas pedagógicas) es rechazado con HTTP 400 Bad Request.
+     */
     @Test
     void createSection_RejectsIncorrectBlockCountForSubjectHours() throws Exception {
         SectionCreateRequest request = SectionCreateRequest.builder()

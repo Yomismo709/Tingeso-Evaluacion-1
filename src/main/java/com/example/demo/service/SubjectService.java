@@ -24,6 +24,10 @@ public class SubjectService {
     private final StudyPlanRepository studyPlanRepository;
     private final EnrollmentRepository enrollmentRepository;
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Obtiene todas las asignaturas de un plan de estudios (con sus prerrequisitos), verificando que el plan exista.
+     */
     @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjectsByStudyPlan(Long studyPlanId) {
         verifyStudyPlanExists(studyPlanId);
@@ -32,6 +36,11 @@ public class SubjectService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Obtiene las asignaturas de un plan filtradas por semestre, verificando que el plan exista
+     * y que el semestre esté en el rango válido (1 a 4).
+     */
     @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjectsByStudyPlanAndSemester(Long studyPlanId, Integer semester) {
         verifyStudyPlanExists(studyPlanId);
@@ -43,6 +52,10 @@ public class SubjectService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Obtiene una asignatura por su ID verificando que pertenezca al plan de estudios indicado.
+     */
     @Transactional(readOnly = true)
     public SubjectResponse getSubjectById(Long studyPlanId, Long id) {
         verifyStudyPlanExists(studyPlanId);
@@ -52,6 +65,10 @@ public class SubjectService {
         return mapToResponse(subject);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Busca una asignatura por su código normalizado dentro de un plan de estudios existente.
+     */
     @Transactional(readOnly = true)
     public SubjectResponse getSubjectByCode(Long studyPlanId, String code) {
         verifyStudyPlanExists(studyPlanId);
@@ -60,6 +77,14 @@ public class SubjectService {
         return mapToResponse(subject);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Crea una asignatura en un plan de estudios verificando:
+     * - Existencia del plan y unicidad del código dentro del plan.
+     * - Horas semanales TEL no negativas y con suma estrictamente menor a 8.
+     * - Créditos SCT entre 1 y 7, y semestre entre 1 y 4.
+     * - Entre 0 y 3 prerrequisitos del mismo plan y de semestres estrictamente anteriores.
+     */
     @Transactional
     public SubjectResponse createSubject(Long studyPlanId, SubjectCreateRequest request) {
         StudyPlan studyPlan = studyPlanRepository.findById(studyPlanId)
@@ -98,6 +123,11 @@ public class SubjectService {
         return mapToResponse(saved);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Actualiza una asignatura verificando horas TEL (< 8), SCT (1-7), semestre (1-4), validez de prerrequisitos
+     * y que un cambio de semestre no deje inválidas a otras asignaturas que la tengan como prerrequisito.
+     */
     @Transactional
     public SubjectResponse updateSubject(Long studyPlanId, Long id, SubjectUpdateRequest request) {
         verifyStudyPlanExists(studyPlanId);
@@ -141,6 +171,10 @@ public class SubjectService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Elimina físicamente una asignatura verificando que no sea prerrequisito de otras asignaturas del plan.
+     */
     @Transactional
     public void deleteSubject(Long studyPlanId, Long id) {
         verifyStudyPlanExists(studyPlanId);
@@ -163,6 +197,11 @@ public class SubjectService {
         subjectRepository.delete(subject);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Agrega un prerrequisito a una asignatura verificando: no auto-referencia, máximo 3 prerrequisitos,
+     * pertenencia al mismo plan de estudios y que el prerrequisito sea de un semestre anterior.
+     */
     @Transactional
     public SubjectResponse addPrerequisite(Long studyPlanId, Long subjectId, Long prerequisiteId) {
         verifyStudyPlanExists(studyPlanId);
@@ -196,6 +235,10 @@ public class SubjectService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Remueve un prerrequisito de una asignatura dentro del plan de estudios especificado.
+     */
     @Transactional
     public SubjectResponse removePrerequisite(Long studyPlanId, Long subjectId, Long prerequisiteId) {
         verifyStudyPlanExists(studyPlanId);
@@ -208,6 +251,11 @@ public class SubjectService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Verifica que las horas semanales de Teoría, Ejercicios y Laboratorio no sean negativas
+     * y que su suma total sea estrictamente inferior a 8 horas.
+     */
     private void validateWeeklyHours(Integer theory, Integer exercise, Integer lab) {
         if (theory == null || exercise == null || lab == null) {
             throw new BusinessRuleException("Theory, exercise, and lab hours must not be null.");
@@ -221,18 +269,31 @@ public class SubjectService {
         }
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Verifica que el valor de créditos SCT sea mayor a 0 y menor o igual a 7.
+     */
     private void validateSct(Integer sct) {
         if (sct == null || sct <= 0 || sct > 7) {
             throw new BusinessRuleException("SCT credits must be greater than 0 and less than or equal to 7.");
         }
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Verifica que el semestre de la asignatura esté entre 1 y 4.
+     */
     private void validateSemester(Integer semester) {
         if (semester == null || semester < 1 || semester > 4) {
             throw new BusinessRuleException("Semester must be between 1 and 4.");
         }
     }
 
+    /**
+     * Épica 3: Gestión de asignaturas y prerrequisitos.
+     * Resuelve prerrequisitos por ID o código y verifica que no excedan el máximo de 3,
+     * que no haya auto-referencia y que cumplan las reglas del mismo plan y semestre anterior.
+     */
     private Set<Subject> resolvePrerequisites(
             Long studyPlanId,
             Long currentSubjectId,

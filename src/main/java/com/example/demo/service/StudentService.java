@@ -29,6 +29,10 @@ public class StudentService {
     private final EnrollmentRepository enrollmentRepository;
     private final StudentMatriculationRepository matriculationRepository;
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Obtiene el listado de estudiantes, permitiendo filtrar opcionalmente por carrera y/o estado académico.
+     */
     @Transactional(readOnly = true)
     public List<StudentResponse> getAllStudents(Long careerId, StudentStatus status) {
         List<Student> students;
@@ -47,6 +51,10 @@ public class StudentService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Busca un estudiante por su ID interno; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public StudentResponse getStudentById(Long id) {
         Student student = studentRepository.findById(id)
@@ -54,6 +62,10 @@ public class StudentService {
         return mapToResponse(student);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Normaliza el RUN y busca al estudiante correspondiente; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public StudentResponse getStudentByRun(String run) {
         String normalizedRun = normalizeRun(run);
@@ -62,6 +74,10 @@ public class StudentService {
         return mapToResponse(student);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Normaliza el correo electrónico y busca al estudiante; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public StudentResponse getStudentByEmail(String email) {
         String normalizedEmail = normalizeEmail(email);
@@ -70,6 +86,14 @@ public class StudentService {
         return mapToResponse(student);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Registra un nuevo estudiante verificando:
+     * - Unicidad de RUN y correo electrónico.
+     * - Existencia de la carrera y que no se encuentre en estado INACTIVE.
+     * - Existencia de un plan de estudios vigente (CURRENT), al cual queda asociado automáticamente.
+     * - Estado académico inicial fijado en REGULAR.
+     */
     @Transactional
     public StudentResponse createStudent(StudentCreateRequest request) {
         String normalizedRun = normalizeRun(request.getRun());
@@ -108,6 +132,14 @@ public class StudentService {
         return mapToResponse(saved);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Actualiza los datos de un estudiante verificando:
+     * - Que el nuevo correo electrónico no pertenezca a otro estudiante.
+     * - Que no se asignen manualmente los estados GRADUATED o EXPELLED.
+     * - Que el cambio de carrera o plan de estudios solo ocurra si el alumno no tiene inscripciones ni historial,
+     *   validando además que la carrera destino esté activa y el plan pertenezca a dicha carrera.
+     */
     @Transactional
     public StudentResponse updateStudent(Long id, StudentUpdateRequest request) {
         Student student = studentRepository.findById(id)
@@ -165,6 +197,11 @@ public class StudentService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Modifica el estado académico de un estudiante (REGULAR, POSTPONED, TEMPORARY_WITHDRAWAL).
+     * Verifica que no se intente asignar manualmente GRADUATED ni EXPELLED.
+     */
     @Transactional
     public StudentResponse updateStudentStatus(Long id, StudentStatus newStatus) {
         Student student = studentRepository.findById(id)
@@ -177,6 +214,10 @@ public class StudentService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Elimina físicamente a un estudiante solo si no posee inscripciones ni historial académico.
+     */
     @Transactional
     public void deleteStudent(Long id) {
         Student student = studentRepository.findById(id)
@@ -194,6 +235,11 @@ public class StudentService {
      * Rule: Los estados EGRESADO y ELIMINADO no podrán ser asignados manualmente.
      * Estos estados serán determinados automáticamente por SIGA IPT durante el proceso de cierre del período académico.
      */
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Verifica que los estados GRADUATED (EGRESADO) y EXPELLED (ELIMINADO) no sean asignados manualmente,
+     * ya que solo pueden determinarse automáticamente al cerrar un período académico.
+     */
     private void validateManualStatusChange(StudentStatus status) {
         if (status == StudentStatus.GRADUATED || status == StudentStatus.EXPELLED) {
             throw new BusinessRuleException("Statuses GRADUATED and EXPELLED cannot be assigned manually. " +
@@ -209,6 +255,10 @@ public class StudentService {
         return enrollmentRepository.existsByStudentId(studentId) || matriculationRepository.existsByStudentId(studentId);
     }
 
+    /**
+     * Épica 1: Gestión de estudiantes.
+     * Convierte una entidad Student a su DTO de respuesta StudentResponse.
+     */
     public StudentResponse mapToResponse(Student student) {
         return StudentResponse.builder()
                 .id(student.getId())

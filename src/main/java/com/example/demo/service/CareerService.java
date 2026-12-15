@@ -28,6 +28,10 @@ public class CareerService {
     private final StudyPlanRepository studyPlanRepository;
     private final StudentRepository studentRepository;
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Lista todas las carreras registradas junto con la información de su plan de estudios vigente (CURRENT).
+     */
     @Transactional(readOnly = true)
     public List<CareerResponse> getAllCareers() {
         return careerRepository.findAll().stream()
@@ -35,6 +39,10 @@ public class CareerService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Obtiene una carrera por su ID interno; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public CareerResponse getCareerById(Long id) {
         Career career = careerRepository.findById(id)
@@ -42,6 +50,10 @@ public class CareerService {
         return mapToResponse(career);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Obtiene una carrera por su código único; lanza ResourceNotFoundException si no existe.
+     */
     @Transactional(readOnly = true)
     public CareerResponse getCareerByCode(String code) {
         Career career = careerRepository.findByCode(code)
@@ -49,6 +61,11 @@ public class CareerService {
         return mapToResponse(career);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Crea una nueva carrera verificando que su código sea único.
+     * La registra con estado inicial ACTIVE y duración por defecto de 4 semestres académicos.
+     */
     @Transactional
     public CareerResponse createCareer(CareerCreateRequest request) {
         if (careerRepository.existsByCode(request.getCode())) {
@@ -67,6 +84,10 @@ public class CareerService {
         return mapToResponse(saved);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Actualiza el nombre, descripción y estado (ACTIVE/INACTIVE) de una carrera existente.
+     */
     @Transactional
     public CareerResponse updateCareer(Long id, CareerUpdateRequest request) {
         Career career = careerRepository.findById(id)
@@ -80,6 +101,11 @@ public class CareerService {
         return mapToResponse(updated);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Elimina físicamente una carrera verificando previamente que no tenga planes de estudio
+     * ni estudiantes asociados (en cuyo caso solo puede cambiarse su estado a INACTIVE).
+     */
     @Transactional
     public void deleteCareer(Long id) {
         Career career = careerRepository.findById(id)
@@ -101,6 +127,10 @@ public class CareerService {
         careerRepository.delete(career);
     }
 
+    /**
+     * Épica 2: Gestión de carreras y planes de estudio.
+     * Convierte la entidad Career a CareerResponse incluyendo los datos de su plan vigente.
+     */
     public CareerResponse mapToResponse(Career career) {
         StudyPlan currentPlan = studyPlanRepository
                 .findByCareerIdAndStatus(career.getId(), PlanStatus.CURRENT)
